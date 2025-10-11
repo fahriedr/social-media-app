@@ -135,7 +135,7 @@ router.get('/detail/:id', validateToken, validateIdParam, async (req: AuthReques
         
         const userId: number = +req.params["id"]
 
-        const response = await getUserById(userId)
+        const response = await getUserById(userId, req.user_id as number)
 
         res.status(201).json({success: true, data: response})
 

@@ -251,7 +251,7 @@ export const getUserSuggestions = async (userId: number, limit: number) => {
     return users
 }
 
-export const getUserById = async (userId: number) => {
+export const getUserById = async (userId: number, authUserId: number) => {
 
     const user = await prisma.users.findUnique({
         where: {
@@ -259,10 +259,23 @@ export const getUserById = async (userId: number) => {
         },
         select: {
             id: true,
-            name: true,
             username: true,
             avatar: true,
-            bio: true
+            followers: {
+                where: {
+                    following_user_id: authUserId
+                },
+                select: {
+                    id: true
+                }
+            },
+            _count: {
+                select: {
+                    followers: true,
+                    following: true,
+                    posts: true
+                }
+            }
         }
     })
 
@@ -270,5 +283,12 @@ export const getUserById = async (userId: number) => {
         throw new HttpException(404, "User not found")
     }
 
-    return user
+    const userData = user.followers.length > 0 ? {
+        ...user,
+        isFollowed: true,
+    } : user
+
+    const { followers, ...rest } = userData
+
+    return rest
 }
