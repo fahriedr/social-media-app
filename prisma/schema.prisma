@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+  // directUrl = env("DIRECT_URL")
 }
 
 model users {
@@ -17,6 +18,7 @@ model users {
   avatar     String?  @default("https://www.shutterstock.com/image-vector/avatar-photo-default-user-icon-600nw-2345549599.jpg")
   last_login DateTime
   created_at DateTime
+  updated_at DateTime
 
   //Relations
   posts           posts[]          @relation("UserPosts")
@@ -25,54 +27,81 @@ model users {
   following       follows[]        @relation("Following")
   followers       follows[]        @relation("Followers")
   post_bookmarked post_bookmarks[] @relation("UserBookmarkedPosts")
+
+  //Indexes for performance
+  @@index([email])
+  @@index([username])
+  @@index([created_at])
 }
 
 model posts {
-  id        Int      @id @default(autoincrement())
-  user_id   Int
-  unique_id String?
-  caption   String
-  timestamp DateTime
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  unique_id  String?  @unique
+  caption    String
+  created_at DateTime
+  updated_at DateTime
 
-  //Relations
+  // Relations
   user      users            @relation("UserPosts", fields: [user_id], onDelete: Cascade, references: [id])
   media     post_media[]     @relation("PostMedia")
   likes     likes[]          @relation("PostLikes")
   comments  comments[]       @relation("PostComments")
   bookmarks post_bookmarks[] @relation("PostBookmarked")
+
+  // Indexes for performance
+  @@index([user_id])
+  @@index([unique_id])
+  @@index([created_at])
+  @@index([caption])
 }
 
 model post_media {
-  id        Int      @id @default(autoincrement())
-  post_id   Int
-  link_url  String
-  timestamp DateTime
+  id         Int      @id @default(autoincrement())
+  post_id    Int
+  link_url   String
+  created_at DateTime
+  updated_at DateTime
 
-  //Relations
+  // Relations
   post posts @relation("PostMedia", fields: [post_id], onDelete: Cascade, references: [id])
+
+  // Indexes for performance
+  @@index([post_id])
 }
 
 model comments {
-  id        Int      @id @default(autoincrement())
-  post_id   Int
-  user_id   Int
-  content   String
-  timestamp DateTime
+  id         Int      @id @default(autoincrement())
+  post_id    Int
+  user_id    Int
+  content    String
+  created_at DateTime
+  updated_at DateTime
 
-  //Relations
+  // Relations
   post posts @relation("PostComments", fields: [post_id], onDelete: Cascade, references: [id])
   user users @relation("UserComments", fields: [user_id], onDelete: Cascade, references: [id])
+
+  // Indexes for performance
+  @@index([post_id])
+  @@index([user_id])
 }
 
 model likes {
-  id        Int      @id @default(autoincrement())
-  post_id   Int
-  user_id   Int
-  timestamp DateTime
+  id         Int      @id @default(autoincrement())
+  post_id    Int
+  user_id    Int
+  created_at DateTime
+  updated_at DateTime
 
-  //Relations
+  // Relations
   user users @relation("UserLikes", fields: [user_id], onDelete: Cascade, references: [id])
   post posts @relation("PostLikes", fields: [post_id], onDelete: Cascade, references: [id])
+
+  @@unique([user_id, post_id])
+  // Indexes for performance
+  @@index([user_id])
+  @@index([post_id])
 }
 
 model follows {
@@ -80,19 +109,31 @@ model follows {
   following_user_id Int
   followed_user_id  Int
   created_at        DateTime
+  updated_at        DateTime
 
-  //Relations
+  // Relations
   following_user users @relation("Following", fields: [following_user_id], references: [id])
   followed_user  users @relation("Followers", fields: [followed_user_id], references: [id])
+
+  @@unique([following_user_id, followed_user_id])
+  // Indexes for performance
+  @@index([following_user_id])
+  @@index([followed_user_id])
 }
 
 model post_bookmarks {
-  id        Int      @id @default(autoincrement())
-  post_id   Int
-  user_id   Int
-  timestamp DateTime
+  id         Int      @id @default(autoincrement())
+  post_id    Int
+  user_id    Int
+  created_at DateTime
+  updated_at DateTime
 
-  //Relations
+  // Relations
   user users @relation("UserBookmarkedPosts", fields: [user_id], onDelete: Cascade, references: [id])
   post posts @relation("PostBookmarked", fields: [post_id], onDelete: Cascade, references: [id])
+
+  @@unique([user_id, post_id])
+  // Indexes for performance
+  @@index([user_id])
+  @@index([post_id])
 }

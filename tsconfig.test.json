@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./dist-test",
+    "esModuleInterop": true,
+    "module": "CommonJS"
+  },
+  "include": ["tests/**/*", "src/**/*"],
+  "exclude": ["node_modules", "prisma", "dist"]
+}

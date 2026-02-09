@@ -1,49 +1,73 @@
+/**
+ * Post model types for API responses
+ */
+
+/**
+ * Represents a user in post context
+ */
+export interface PostUser {
+  id: number;
+  username: string;
+  avatar: string | null;
+  isFollowed?: boolean;
+}
+
+/**
+ * Represents post counts
+ */
+export interface PostCount {
+  likes: number;
+  comments: number;
+}
+
+/**
+ * Represents a post for API responses
+ */
 export interface Posts {
-    id: number;
-    user_id: number;
-    caption: string;
-    unique_id: string | null;
-    timestamp: Date;
-    media: string[];
-    user: {
-        id: number;
-        username: string;
-        avatar: string | null;
-        isFollowed?: boolean
-    };
-    _count: {
-        likes: number;
-        comments: number;
-    };
-    isLiked?: boolean,
+  id: number;
+  user_id: number;
+  caption: string;
+  unique_id: string | null;
+  created_at: Date;
+  updated_at: Date;
+  media: string[];
+  user: PostUser;
+  _count: PostCount;
+  isLiked?: boolean;
+  isBookmarked?: boolean;
 }
 
-interface Media {
-    id: number;
-    post_id: number;
-    link_url: string;
-    timestamp: Date;
-}
-
+/**
+ * Pagination metadata
+ */
 export interface Pagination {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPrevPage: boolean;
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
 }
 
+/**
+ * Response for paginated posts
+ */
 export interface PostResponse {
-    posts: Posts[];
-    pagination: Pagination;
+  posts: Posts[];
+  pagination: Pagination;
 }
 
+/**
+ * Response for single post detail
+ */
 export interface PostDetailResponse {
-    post: Posts
+  post: Posts;
 }
 
+/**
+ * Supabase upload response
+ */
 export interface SupabaseResponse {
-    signedUrl: string;
-    path: string
+  signedUrl: string;
+  path: string;
 }

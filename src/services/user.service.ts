@@ -1,294 +1,299 @@
-import { HttpException } from "../models/http-exception"
-import { User } from "../models/user.model"
-import { UpdateUserInput } from "../shcemas/user.schema"
-import prisma from "../utils/prisma-client"
-import { userEvents, UserEvents } from "../events/user.event";
+import { HttpException, HttpStatusCode } from "../models/http-exception";
+import { User } from "../models/user.model";
+import { UpdateUserInput } from "../schemas/user.schema";
+import prisma from "../utils/prisma-client";
+
+/**
+ * Gets user profile by ID
+ * @param id - User ID
+ * @returns User profile without sensitive data
+ */
 export const getProfile = async (id: number): Promise<User> => {
-    
-    const user = await prisma.users.findFirst({
-        where: {
-            id
-        },
+  const user = await prisma.users.findFirst({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      bio: true,
+      email: true,
+      avatar: true,
+      _count: {
         select: {
-            id: true,
-            name: true,
-            username: true,
-            bio: true,
-            email: true,
-            avatar: true,
-            _count: {
-                select: {
-                    followers: true,
-                    following: true
-                }
-            }
-        }
-    })
-
-    if (!user) {
-        throw new HttpException(404, "User not found")
-    }
-
-    return {
-        ...user,
-        bio: user.bio,
-        avatar: user.avatar,
-        following: user._count.following,
-        follower: user._count.followers
-    }
-}
-
-export const updateProfile = async (userId: number, data: UpdateUserInput): Promise<User> => {
-
-
-    const user = await prisma.users.findUnique({
-        where: {
-            id: userId
-        }
-    })
-
-
-    if (!user) {
-        throw new HttpException(404, "User not found")
-    }
-
-    const updateUser = await prisma.users.update({
-        where: {
-            id: userId
+          followers: true,
+          following: true,
         },
-        data: {
-            name: data.name ?? user.name,
-            avatar: data.avatar ?? user.avatar,
-            bio: data.bio ?? user.bio
-        },
-        omit: {
-            password: true,
-        },
-        include: {
-              _count: {
-                select: {
-                    followers: true,
-                    following: true
-                }
-            }
-        }
-    })
+      },
+    },
+  });
 
-    return {
-        ...updateUser,
-        follower : updateUser._count.followers,
-        following: updateUser._count.following
-    }
-}
+  if (!user) {
+    throw new HttpException(HttpStatusCode.NotFound, "User not found");
+  }
 
+  return {
+    ...user,
+    bio: user.bio,
+    avatar: user.avatar,
+    following: user._count.following,
+    follower: user._count.followers,
+  };
+};
+
+/**
+ * Updates user profile
+ * @param userId - Current user ID
+ * @param data - Profile data to update
+ * @returns Updated user profile
+ */
+export const updateProfile = async (
+  userId: number,
+  data: UpdateUserInput,
+): Promise<User> => {
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+  });
+
+  if (!user) {
+    throw new HttpException(HttpStatusCode.NotFound, "User not found");
+  }
+
+  const updatedUser = await prisma.users.update({
+    where: { id: userId },
+    data: {
+      name: data.name ?? user.name,
+      avatar: data.avatar ?? user.avatar,
+      bio: data.bio ?? user.bio,
+    },
+    omit: {
+      password: true,
+    },
+    include: {
+      _count: {
+        select: {
+          followers: true,
+          following: true,
+        },
+      },
+    },
+  });
+
+  return {
+    ...updatedUser,
+    follower: updatedUser._count.followers,
+    following: updatedUser._count.following,
+  };
+};
+
+/**
+ * Searches users by keyword
+ * @param keyword - Search keyword
+ * @returns List of matching users
+ */
 export const searchUser = async (keyword: string) => {
+  const user = await prisma.users.findMany({
+    where: {
+      OR: [
+        { name: { contains: keyword } },
+        { username: { contains: keyword } },
+      ],
+    },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      avatar: true,
+    },
+  });
 
-    const user = await prisma.users.findMany({
-        where: {
-            OR: [
-                { name: { contains: keyword}},
-                { username: { contains: keyword}}
-            ]
-        },
-        select: {
-            id: true,
-            name: true,
-            username: true,
-            avatar: true
-        }
-    })
+  return user;
+};
 
-    return user
+/**
+ * Follows a user
+ * @param userId - Current user ID
+ * @param followedUserId - User ID to follow
+ */
+export const followUser = async (
+  userId: number,
+  followedUserId: number,
+): Promise<void> => {
+  if (userId === followedUserId) {
+    throw new HttpException(HttpStatusCode.UnprocessableEntity, "You cannot follow yourself");
+  }
 
-}
+  const followedUser = await prisma.users.findFirst({
+    where: { id: followedUserId },
+    select: { id: true, username: true },
+  });
 
-export const followUser = async (userId: number, followedUserId: number) => {
+  if (!followedUser) {
+    throw new HttpException(HttpStatusCode.NotFound, "User not found");
+  }
 
-    if(userId === followedUserId) {
-        throw new HttpException(422, "You cannot follow yourself")
-    }
+  const existingFollow = await prisma.follows.findFirst({
+    where: {
+      following_user_id: userId,
+      followed_user_id: followedUser.id,
+    },
+  });
 
-    const followedUser = await prisma.users.findFirst({
-        where: {
-            id: followedUserId
-        },
-        select: {
-            id: true,
-            username: true
-        }
-    })
+  if (existingFollow) {
+    throw new HttpException(HttpStatusCode.UnprocessableEntity, "You already follow this user");
+  }
 
-    if (!followedUser) {
-        throw new HttpException(404, "User not found")
-    }
+  await prisma.follows.create({
+    data: {
+      following_user_id: userId,
+      followed_user_id: followedUser.id,
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
+  });
+};
 
-    const checkFollowing = await prisma.follows.findFirst({
-        where: {
-            following_user_id: userId,
-            followed_user_id: followedUser.id
-        }
-    })
+/**
+ * Unfollows a user
+ * @param userId - Current user ID
+ * @param followedUserId - User ID to unfollow
+ */
+export const unfollowUser = async (userId: number, followedUserId: number): Promise<void> => {
+  const followedUser = await prisma.users.findFirst({
+    where: { id: followedUserId },
+    select: { id: true },
+  });
 
-    if (checkFollowing) {
-        throw new HttpException(422, "You already follow this user")
-    }
+  if (!followedUser) {
+    throw new HttpException(HttpStatusCode.NotFound, "User not found");
+  }
 
-    await prisma.follows.create({
-        data: {
-            following_user_id: userId,
-            followed_user_id: followedUser.id,
-            created_at: new Date()
-        }
-    })
+  const existingFollow = await prisma.follows.findFirst({
+    where: {
+      following_user_id: userId,
+      followed_user_id: followedUser.id,
+    },
+  });
 
-    return true
-}
+  if (!existingFollow) {
+    throw new HttpException(HttpStatusCode.UnprocessableEntity, "You are not following this user");
+  }
 
-export const unfollowUser = async (userId: number, followedUserId: number) => {
-    const followedUser = await prisma.users.findFirst({
-        where: {
-            id: followedUserId
-        },
-        select: {
-            id: true,
-            username: true
-        }
-    })
+  await prisma.follows.delete({
+    where: { id: existingFollow.id },
+  });
+};
 
-    if (!followedUser) {
-        throw new HttpException(404, "User not found")
-    }
-
-    const checkFollowing = await prisma.follows.findFirst({
-        where: {
-            following_user_id: userId,
-            followed_user_id: followedUser.id
-        }
-    })
-
-    if (!checkFollowing) {
-        throw new HttpException(422, "You are not following this user")
-    }
-
-    await prisma.follows.delete({
-        where: {
-            id: checkFollowing.id
-        }
-    })
-
-    return true
-}
-
+/**
+ * Gets followers of a user
+ * @param userId - User ID
+ * @returns List of followers
+ */
 export const getFollowers = async (userId: number) => {
-    const followers = await prisma.follows.findMany({
-        where: {
-            followed_user_id: userId
+  const followers = await prisma.follows.findMany({
+    where: { followed_user_id: userId },
+    include: {
+      following_user: {
+        select: {
+          id: true,
+          username: true,
+          avatar: true,
         },
-        include: {
-            following_user: {
-                select: {
-                    id: true,
-                    username: true,
-                    avatar: true
-                }
-            }
-        }
-    })
+      },
+    },
+  });
 
-    return followers.map(follow => follow.following_user)
-}
+  return followers.map((follow) => follow.following_user);
+};
 
+/**
+ * Gets users that a user is following
+ * @param userId - User ID
+ * @returns List of followed users
+ */
 export const getFollowed = async (userId: number) => {
-
-    const following = await prisma.follows.findMany({
-        where: {
-            following_user_id: userId
+  const following = await prisma.follows.findMany({
+    where: { following_user_id: userId },
+    include: {
+      followed_user: {
+        select: {
+          id: true,
+          username: true,
+          avatar: true,
         },
-        include: {
-            followed_user: {
-                select: {
-                    id: true,
-                    username: true,
-                    avatar: true
-                }
-            }
-        }
-    })
+      },
+    },
+  });
 
-    return following.map(follow => follow.followed_user)
-}
+  return following.map((follow) => follow.followed_user);
+};
 
+/**
+ * Gets suggested users to follow
+ * @param userId - Current user ID
+ * @param limit - Maximum number of suggestions
+ * @returns List of suggested users
+ */
 export const getUserSuggestions = async (userId: number, limit: number) => {
-
-    const users = await prisma.users.findMany({
-        take: limit,
-        select: {
-            id: true,
-            name: true,
-            username: true,
-            avatar: true
-        },
-        where: {
-            AND: [
-                {
-                    id: {
-                        not: userId // Exclude the current user
-                    }
-                },
-                {
-                    NOT: {
-                        followers: {
-                            some: {
-                                following_user_id: userId
-                            }
-                        }
-                    }
-                }
-            ]
-        }
-    })
-
-    return users
-}
-
-export const getUserById = async (userId: number, authUserId: number) => {
-
-    const user = await prisma.users.findUnique({
-        where: {
-            id: userId
-        },
-        select: {
-            id: true,
-            username: true,
-            avatar: true,
+  const users = await prisma.users.findMany({
+    take: limit,
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      avatar: true,
+    },
+    where: {
+      AND: [
+        { id: { not: userId } },
+        {
+          NOT: {
             followers: {
-                where: {
-                    following_user_id: authUserId
-                },
-                select: {
-                    id: true
-                }
+              some: { following_user_id: userId },
             },
-            _count: {
-                select: {
-                    followers: true,
-                    following: true,
-                    posts: true
-                }
-            }
-        }
-    })
+          },
+        },
+      ],
+    },
+  });
 
-    if (!user) {
-        throw new HttpException(404, "User not found")
-    }
+  return users;
+};
 
-    const userData = user.followers.length > 0 ? {
-        ...user,
-        isFollowed: true,
-    } : user
+/**
+ * Gets user details by ID
+ * @param userId - User ID to fetch
+ * @param authUserId - Current authenticated user ID
+ * @returns User details with follow status
+ */
+export const getUserById = async (userId: number, authUserId: number) => {
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      username: true,
+      avatar: true,
+      followers: {
+        where: { following_user_id: authUserId },
+        select: { id: true },
+      },
+      _count: {
+        select: {
+          followers: true,
+          following: true,
+          posts: true,
+        },
+      },
+    },
+  });
 
-    const { followers, ...rest } = userData
+  if (!user) {
+    throw new HttpException(HttpStatusCode.NotFound, "User not found");
+  }
 
-    return rest
-}
+  const { followers, ...rest } = user;
+
+  return {
+    ...rest,
+    isFollowed: followers.length > 0,
+  };
+};

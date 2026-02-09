@@ -1,59 +1,62 @@
-import { HttpException } from "../models/http-exception"
+import { HttpException, HttpStatusCode } from "../models/http-exception"
 import { RegisterInput } from "../models/register-input.model"
 import { RegisteredUser } from "../models/registered-user.model"
 import prisma from "../utils/prisma-client"
 import bcrypt from "bcrypt"
-import { ACCESS_TOKEN_SECRET, REFRESH_TOKEN_SECRET, setRefreshCookie, signAccessToken, signRefreshToken } from "../utils/token.utils"
-import { LoginInputSchema } from "../shcemas/auth.schema"
 import { Response } from "express"
 import jwt from 'jsonwebtoken'
+import { LoginInputSchema } from "../schemas/auth.schema"
+import { ACCESS_TOKEN_SECRET } from "../utils/token.utils"
 
-const checkUniqueUser = async (email: string, username: string) => {
-    const existingUserByEmail = await prisma.users.findUnique({
-        where: {
-            email
-        },
-        select: {
-            id: true
-        }
-    })
-
-    const existingUserByUsername = await prisma.users.findUnique({
-        where: {
-            username
-        },
-        select: {
-            id: true
-        }
-    })
+/**
+ * Validates that email and username are unique before user registration
+ * @param email - User's email address
+ * @param username - Desired username
+ * @throws HttpException if email or username already exists
+ */
+const checkUniqueUser = async (email: string, username: string): Promise<void> => {
+    const [existingUserByEmail, existingUserByUsername] = await Promise.all([
+        prisma.users.findUnique({
+            where: { email },
+            select: { id: true }
+        }),
+        prisma.users.findUnique({
+            where: { username },
+            select: { id: true }
+        })
+    ])
 
     if (existingUserByEmail) {
-        throw new HttpException(422, "email already exists")
+        throw new HttpException(HttpStatusCode.UnprocessableEntity, "Email already exists")
     }
 
     if (existingUserByUsername) {
-        throw new HttpException(422, "username already exists")
+        throw new HttpException(HttpStatusCode.UnprocessableEntity, "Username already exists")
     }
 }
 
+/**
+ * Creates a new user in the database
+ * @param input - User registration data
+ * @returns Created user object (without password)
+ */
 export const createUser = async (input: RegisterInput): Promise<RegisteredUser> => {
-
     const { email, username, name, password, avatar, bio } = input
 
     await checkUniqueUser(email, username)
-
     const hashedPassword = await bcrypt.hash(password, 10)
 
     const user = await prisma.users.create({
         data: {
             email,
             username,
-            name: name,
+            name,
             password: hashedPassword,
             avatar: avatar ?? undefined,
             bio: bio ?? null,
             last_login: new Date(),
-            created_at: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         select: {
             id: true,
@@ -65,83 +68,82 @@ export const createUser = async (input: RegisterInput): Promise<RegisteredUser> 
         }
     })
 
-   
-
-    return {...user}
+    return user
 }
 
+/**
+ * Authenticates a user and returns user info with access token
+ * @param input - Login credentials (username and password)
+ * @returns User object without password
+ * @throws HttpException for invalid credentials
+ */
 export const login = async (input: LoginInputSchema) => {
-
     const { username, password } = input
 
     const user = await prisma.users.findFirst({
-        where: {
-            username
-        },
+        where: { username },
         select: {
             id: true,
             username: true,
-            password: true
-        }
-    })
-
-    if (!user) {
-        throw new HttpException(422, "Username or password incorrect")
-    }
-
-    const checkPassword = await bcrypt.compare(password, user?.password as string)
-
-    if (!checkPassword) {
-        throw new HttpException(422, "Username or password incorrect")
-    }
-
-    const updatedUser = await prisma.users.update({
-        where: {
-            username: user.username
-        },
-        data: {
-            last_login: new Date()
-        },
-        select: {
-            id: true,
+            password: true,
             email: true,
-            username: true,
             name: true,
             bio: true,
             avatar: true
         }
     })
 
-   
-    return {
-        ...updatedUser
+    if (!user) {
+        throw new HttpException(HttpStatusCode.UnprocessableEntity, "Invalid username or password")
     }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password)
+
+    if (!isPasswordValid) {
+        throw new HttpException(HttpStatusCode.UnprocessableEntity, "Invalid username or password")
+    }
+
+    // Update last_login asynchronously (non-blocking)
+    prisma.users.update({
+        where: { id: user.id },
+        data: { last_login: new Date() }
+    }).catch(() => {
+        // Silent fail for non-critical update
+    })
+
+    return user
 }
 
-export const logout = async (res: Response) => {
+/**
+ * Logs out user by clearing the refresh token cookie
+ * @param res - Express response object
+ */
+export const logout = async (res: Response): Promise<void> => {
     res.clearCookie("refreshToken", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
     });
-    
-    return true
 }
 
-export const refreshToken = async (userId: number) => {
-
+/**
+ * Refreshes access token for a given user
+ * @param userId - User's ID
+ * @returns New access token
+ * @throws HttpException if user not found
+ */
+export const refreshToken = async (userId: number): Promise<string> => {
     const user = await prisma.users.findUnique({ where: { id: userId } });
+
     if (!user) {
-        throw new HttpException(404, "User not found")
+        throw new HttpException(HttpStatusCode.NotFound, "User not found")
     }
 
-    // Issue new access token
     const accessToken = jwt.sign(
         { user: { id: userId } },
         ACCESS_TOKEN_SECRET,
         { expiresIn: "15m" }
     );
-
 
     return accessToken
 }

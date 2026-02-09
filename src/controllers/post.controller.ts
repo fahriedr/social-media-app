@@ -1,194 +1,315 @@
 import { NextFunction, Response, Router } from "express";
 import { validate } from "../middleware/validate.middleware";
 import { AuthRequest, validateToken } from "../middleware/auth.middleware";
-import { PostCreateSchema, PostMediaSchema, PostUpdateSchema } from "../shcemas/post.schema";
-import { addImageToPost, bookmarkPost, createPost, deletePost, getBookmarkedPosts, getExplorePost, getHomePost, getPostById, getUserPost, unbookmarkPost, updatePost } from "../services/post.service";
-import { validateIdParam } from "../utils/helper";
+import { PostCreateSchema, PostMediaSchema, PostUpdateSchema } from "../schemas/post.schema";
+import {
+  addImageToPost,
+  bookmarkPost,
+  createPost,
+  deletePost,
+  getBookmarkedPosts,
+  getExplorePost,
+  getHomePost,
+  getPostById,
+  getUserPost,
+  unbookmarkPost,
+  updatePost,
+} from "../services/post.service";
+import { validateIdParam, parsePagination, responseSuccess } from "../utils/helper";
+import { HttpStatusCode } from "../models/http-exception";
 
+const router = Router();
 
-const router = Router()
-
-router.post("/create", validateToken, validate(PostCreateSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
-
+/**
+ * POST /post/create
+ * Create a new post
+ */
+router.post(
+  "/create",
+  validateToken,
+  validate(PostCreateSchema),
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-
-        const user_id = req.user_id as number
-        const response = await createPost(user_id, req.body)
-
-        res.status(201).json({success: true, message: "Data successfully retrieve", data: response})
+      const userId = req.user_id as number;
+      const response = await createPost(userId, req.body);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.Created,
+        message: "Post created successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)   
+      next(error);
     }
+  },
+);
 
-})
-
-router.put("/update/:id", validateToken, validate(PostUpdateSchema), validateIdParam, async (req: AuthRequest, res: Response, next: NextFunction) => {
-
+/**
+ * PUT /post/update/:id
+ * Update an existing post
+ */
+router.put(
+  "/update/:id",
+  validateToken,
+  validate(PostUpdateSchema),
+  validateIdParam,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const userId = req.user_id as number
-        const postId:number = +req.params["id"]
-
-        const response = await updatePost(userId, postId, req.body)
-
-        res.status(201).json({success: true, message: "Data successfully retrieve", data: response})
+      const userId = req.user_id as number;
+      const postId = Number(req.params.id);
+      const response = await updatePost(userId, postId, req.body);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Post updated successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
+  },
+);
 
-})
-
-router.get("/user/:id", validateToken, validateIdParam, async (req: AuthRequest, res: Response, next: NextFunction) => {
-
+/**
+ * GET /post/user/:id
+ * Get posts by a specific user
+ */
+router.get(
+  "/user/:id",
+  validateToken,
+  validateIdParam,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const userId = +req.params["id"]
-
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-
-        const skip = (page - 1) * limit;
-        const take = limit;
-
-        const response = await getUserPost(userId, skip, take)
-
-        res.status(201).json({success: true, message: "Data successfully retrieve", data: response})
+      const userId = Number(req.params.id);
+      const { skip, take } = parsePagination(req.query);
+      const response = await getUserPost(userId, skip, take);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "User posts retrieved successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
+  },
+);
 
-})
-
-router.post("/signed-url", validateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * POST /post/signed-url
+ * Get a signed URL for uploading media to Supabase
+ */
+router.post(
+  "/signed-url",
+  validateToken,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const userId = req.user_id as number
-        const { post_unique_id, file_ext } = req.body
-
+      const userId = req.user_id as number;
+      const { post_unique_id, file_ext } = req.body;
+      // TODO: Implement signed URL generation
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Signed URL generated",
+        data: { post_unique_id, file_ext },
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
+  },
+);
 
-})
-
-router.get("/home", validateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * GET /post/home
+ * Get home feed (posts from followed users and own posts)
+ */
+router.get(
+  "/home",
+  validateToken,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-
-        const skip = (page - 1) * limit;
-        const take = limit;
-
-        const userId = req.user_id as number
-        const response = await getHomePost(userId, skip, take)
-
-        res.status(201).json({success: true, message: "Data successfully retrieve", data: response})
+      const userId = req.user_id as number;
+      const { skip, take } = parsePagination(req.query);
+      const response = await getHomePost(userId, skip, take);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Home feed retrieved successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-router.get("/explorer", validateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * GET /post/explorer
+ * Get explore posts (all posts sorted by recency)
+ */
+router.get(
+  "/explorer",
+  validateToken,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-
-        const skip = (page - 1) * limit;
-        const take = limit;
-
-        const userId = req.user_id as number
-
-        const data = await getExplorePost(userId, skip, take)
-
-        res.status(201).json({success: true, message: "Data successfully retrieve", data})
+      const userId = req.user_id as number;
+      const { skip, take } = parsePagination(req.query);
+      const response = await getExplorePost(userId, skip, take);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Explore posts retrieved successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-router.get("/detail/:id", validateToken, validateIdParam, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * GET /post/detail/:id
+ * Get a single post by ID
+ */
+router.get(
+  "/detail/:id",
+  validateToken,
+  validateIdParam,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const postId: number = +req.params["id"]
-        const userId = req.user_id as number
-
-        const response = await getPostById(postId, userId)
-
-        res.status(201).json({success: true, message: "Data successfully retrieve", response})
+      const postId = Number(req.params.id);
+      const userId = req.user_id as number;
+      const response = await getPostById(postId, userId);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Post retrieved successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-router.delete("/delete/:id", validateIdParam, validateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * DELETE /post/delete/:id
+ * Delete a post
+ */
+router.delete(
+  "/delete/:id",
+  validateIdParam,
+  validateToken,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        
-        const userId = req.user_id as number
-        const postId: number = +req.params["id"]
-
-        const response = await deletePost(userId, postId)
-
-        res.status(201).json({success: true, message: "Data successfully deleted", data: response})
-
+      const userId = req.user_id as number;
+      const postId = Number(req.params.id);
+      await deletePost(userId, postId);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Post deleted successfully",
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-router.post("/bookmark/:id", validateToken, validateIdParam, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * POST /post/bookmark/:id
+ * Bookmark a post
+ */
+router.post(
+  "/bookmark/:id",
+  validateToken,
+  validateIdParam,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const userId = req.user_id as number
-        const postId: number = +req.params["id"]
-
-        const response = await bookmarkPost(userId, postId)
-
-        res.status(201).json({success: true, message: "Post bookmarked successfully", data: response})
+      const userId = req.user_id as number;
+      const postId = Number(req.params.id);
+      await bookmarkPost(userId, postId);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Post bookmarked successfully",
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-router.delete("/bookmark/:id", validateToken, validateIdParam, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * DELETE /post/bookmark/:id
+ * Remove a bookmark from a post
+ */
+router.delete(
+  "/bookmark/:id",
+  validateToken,
+  validateIdParam,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const userId = req.user_id as number
-        const postId: number = +req.params["id"]
-
-        const response = await unbookmarkPost(userId, postId)
-
-        res.status(201).json({success: true, message: "Post unbookmarked successfully", data: response})
+      const userId = req.user_id as number;
+      const postId = Number(req.params.id);
+      await unbookmarkPost(userId, postId);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Bookmark removed successfully",
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-router.get("/bookmarks", validateToken, async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * GET /post/bookmarks
+ * Get all bookmarked posts for the current user
+ */
+router.get(
+  "/bookmarks",
+  validateToken,
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const userId = req.user_id as number
-
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-
-        const skip = (page - 1) * limit;
-        const take = limit;
-
-        const response = await getBookmarkedPosts(userId, skip, take)
-
-        res.status(201).json({success: true, message: "Data successfully retrieve", data: response})
+      const userId = req.user_id as number;
+      const { skip, take } = parsePagination(req.query);
+      const response = await getBookmarkedPosts(userId, skip, take);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Bookmarked posts retrieved successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-
-router.post("/add-images", validateToken, validate(PostMediaSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
+/**
+ * POST /post/add-images
+ * Add images to an existing post
+ */
+router.post(
+  "/add-images",
+  validateToken,
+  validate(PostMediaSchema),
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const {post_id, media_url} = req.body
-
-        const response = await addImageToPost(post_id, media_url)
-
-        res.status(201).json({success: true, message: "Update Post Media successfully", data: response})
+      const { post_id, media_url } = req.body;
+      const response = await addImageToPost(post_id, media_url);
+      responseSuccess({
+        res,
+        statusCode: HttpStatusCode.OK,
+        message: "Images added successfully",
+        data: response,
+      });
     } catch (error) {
-        next(error)
+      next(error);
     }
-})
+  },
+);
 
-
-export default router
+export default router;

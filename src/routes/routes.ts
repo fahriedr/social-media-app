@@ -1,15 +1,26 @@
 import { Router } from "express";
-import authController from '../controllers/auth.controller'
-import userController from '../controllers/user.controller'
-import postController from '../controllers/post.controller'
-import likeController from '../controllers/like.controller'
-import commentController from '../controllers/comment.controller'
+import userController from '../controllers/user.controller';
+import postController from '../controllers/post.controller';
+import likeController from '../controllers/like.controller';
+import commentController from '../controllers/comment.controller';
+import authRouter from './auth';
 
-const api = Router()
-    .use("/auth", authController)
-    .use("/user", userController)
-    .use("/post", postController)
-    .use("/like", likeController)
-    .use("/comment", commentController)
+/**
+ * Main API router
+ * Organizes routes by resource type
+ */
+const router = Router();
 
-export default Router().use("/api", api)
+// Health check endpoint
+router.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+// Resource routes
+router.use("/auth", authRouter);
+router.use("/user", userController);
+router.use("/post", postController);
+router.use("/like", likeController);
+router.use("/comment", commentController);
+
+export default router;

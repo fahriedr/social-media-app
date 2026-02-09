@@ -1,12 +1,20 @@
 import { Request, Response, NextFunction } from "express";
 import logger from "../utils/logger";
 
+/**
+ * Error logger middleware
+ * Logs all errors before passing to error handler
+ */
 export const errorLogger = (
-  err: unknown,
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  logger.error(`Error processing ${req.method} ${req.url}`, err);
-  next(err); // Pass to next error handler
+  err: Error,
+  _req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
+  logger.error("Error occurred:", {
+    message: err.message,
+    stack: err.stack,
+    name: err.name,
+  });
+  next(err);
 };
