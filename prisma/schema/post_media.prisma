@@ -1,0 +1,14 @@
+model PostMedia {
+    id         Int      @id @default(autoincrement())
+    post_id    Int
+    link_url   String
+    created_at DateTime
+    updated_at DateTime
+
+    // Relations
+    post Post @relation("PostMedia", fields: [post_id], onDelete: Cascade, references: [id])
+
+    // Indexes for performance
+    @@index([post_id])
+    @@map("PostMedia")
+}

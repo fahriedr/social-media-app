@@ -1,10 +1,3 @@
-/**
- * Post model types for API responses
- */
-
-/**
- * Represents a user in post context
- */
 export interface PostUser {
   id: number;
   username: string;
@@ -12,17 +5,11 @@ export interface PostUser {
   isFollowed?: boolean;
 }
 
-/**
- * Represents post counts
- */
 export interface PostCount {
   likes: number;
   comments: number;
 }
 
-/**
- * Represents a post for API responses
- */
 export interface Posts {
   id: number;
   user_id: number;
@@ -37,9 +24,6 @@ export interface Posts {
   isBookmarked?: boolean;
 }
 
-/**
- * Pagination metadata
- */
 export interface Pagination {
   total: number;
   page: number;
@@ -49,24 +33,15 @@ export interface Pagination {
   hasPrevPage: boolean;
 }
 
-/**
- * Response for paginated posts
- */
 export interface PostResponse {
   posts: Posts[];
   pagination: Pagination;
 }
 
-/**
- * Response for single post detail
- */
 export interface PostDetailResponse {
   post: Posts;
 }
 
-/**
- * Supabase upload response
- */
 export interface SupabaseResponse {
   signedUrl: string;
   path: string;

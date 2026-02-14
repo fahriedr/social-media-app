@@ -1,6 +1,6 @@
 import { ZodType, ZodError, ZodIssue } from "zod";
 import { Request, Response, NextFunction } from "express";
-import { HttpException, HttpStatusCode } from "../models/http-exception";
+import { HttpException, HttpStatusCode } from "../types/http-exception";
 
 /**
  * Validates request body against a Zod schema
@@ -8,27 +8,27 @@ import { HttpException, HttpStatusCode } from "../models/http-exception";
  */
 export const validate =
   (schema: ZodType<unknown>) =>
-  (req: Request, _res: Response, next: NextFunction): void => {
-    try {
-      const validatedData = schema.parse(req.body);
-      req.body = validatedData;
-      next();
-    } catch (err) {
-      if (err instanceof ZodError) {
-        const issues = err.issues.map((issue: ZodIssue) => ({
-          field: issue.path.join("."),
-          message: issue.message,
-        }));
+    (req: Request, _res: Response, next: NextFunction): void => {
+      try {
+        const validatedData = schema.parse(req.body);
+        req.body = validatedData;
+        next();
+      } catch (err) {
+        if (err instanceof ZodError) {
+          const issues = err.issues.map((issue: ZodIssue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          }));
 
-        next(
-          new HttpException(
-            HttpStatusCode.UnprocessableEntity,
-            "Validation failed",
-            issues,
-          ),
-        );
-        return;
+          next(
+            new HttpException(
+              HttpStatusCode.UnprocessableEntity,
+              "Validation failed",
+              issues,
+            ),
+          );
+          return;
+        }
+        next(err);
       }
-      next(err);
-    }
-  };
+    };

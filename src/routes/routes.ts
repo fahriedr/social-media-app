@@ -1,9 +1,9 @@
 import { Router } from "express";
-import userController from '../controllers/user.controller';
-import postController from '../controllers/post.controller';
-import likeController from '../controllers/like.controller';
-import commentController from '../controllers/comment.controller';
-import authRouter from './auth';
+import userRouter from "@routes/user";
+import postRouter from "@routes/post";
+import likeRouter from "@routes/like";
+import commentRouter from "@routes/comment";
+import authRouter from "@routes/auth";
 
 /**
  * Main API router
@@ -18,9 +18,9 @@ router.get("/health", (_req, res) => {
 
 // Resource routes
 router.use("/auth", authRouter);
-router.use("/user", userController);
-router.use("/post", postController);
-router.use("/like", likeController);
-router.use("/comment", commentController);
+router.use("/user", userRouter);
+router.use("/post", postRouter);
+router.use("/like", likeRouter);
+router.use("/comment", commentRouter);
 
 export default router;

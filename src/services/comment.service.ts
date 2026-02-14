@@ -1,4 +1,4 @@
-import { HttpException, HttpStatusCode } from "../models/http-exception"
+import { HttpException, HttpStatusCode } from "../types/http-exception"
 import { CommentRequest } from "../schemas/comment.schema"
 import prisma from "../utils/prisma-client"
 
@@ -8,7 +8,7 @@ import prisma from "../utils/prisma-client"
  * @returns List of comments
  */
 export const getComments = async (postId: number) => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId }
   })
 
@@ -16,7 +16,7 @@ export const getComments = async (postId: number) => {
     throw new HttpException(HttpStatusCode.NotFound, "Post not found")
   }
 
-  return prisma.comments.findMany({
+  return prisma.comment.findMany({
     where: { post_id: postId },
     include: {
       user: {
@@ -38,7 +38,7 @@ export const getComments = async (postId: number) => {
  * @returns Created comment
  */
 export const addComment = async (userId: number, data: CommentRequest) => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: data.post_id }
   })
 
@@ -46,7 +46,7 @@ export const addComment = async (userId: number, data: CommentRequest) => {
     throw new HttpException(HttpStatusCode.NotFound, "Post not found")
   }
 
-  return prisma.comments.create({
+  return prisma.comment.create({
     data: {
       post_id: post.id,
       content: data.content,

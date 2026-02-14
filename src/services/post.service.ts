@@ -1,7 +1,7 @@
-import { HttpException, HttpStatusCode } from "../models/http-exception";
+import { HttpException, HttpStatusCode } from "../types/http-exception";
 import { PostRequest, PostUpdateRequest } from "../schemas/post.schema";
 import prisma from "../utils/prisma-client";
-import { PostDetailResponse, PostResponse, Posts } from "../models/post";
+import { PostDetailResponse, PostResponse, Posts } from "../types/post";
 import { createSignedUrl, deleteImage } from "../utils/supabase";
 
 /**
@@ -80,7 +80,7 @@ const buildPagination = (total: number, skip: number, limit: number) => {
  */
 export const getHomePost = async (userId: number, skip: number = 0, limit: number = 10): Promise<PostResponse> => {
   const [posts, total] = await Promise.all([
-    prisma.posts.findMany({
+    prisma.post.findMany({
       where: {
         OR: [
           {
@@ -120,7 +120,7 @@ export const getHomePost = async (userId: number, skip: number = 0, limit: numbe
       take: limit,
       skip
     }),
-    prisma.posts.count()
+    prisma.post.count()
   ]);
 
   const postsWithFlags = posts.map((post) => transformPost(post as unknown as RawPost, userId));
@@ -136,7 +136,7 @@ export const getHomePost = async (userId: number, skip: number = 0, limit: numbe
  */
 export const getUserPost = async (userId: number, skip: number = 0, limit: number = 10): Promise<PostResponse> => {
   const [posts, total] = await Promise.all([
-    prisma.posts.findMany({
+    prisma.post.findMany({
       where: { user_id: userId },
       include: {
         user: {
@@ -165,7 +165,7 @@ export const getUserPost = async (userId: number, skip: number = 0, limit: numbe
       take: limit,
       skip
     }),
-    prisma.posts.count({ where: { user_id: userId } })
+    prisma.post.count({ where: { user_id: userId } })
   ]);
 
   const postsWithFlags = posts.map((post) => transformPost(post as unknown as RawPost, userId));
@@ -181,7 +181,7 @@ export const getUserPost = async (userId: number, skip: number = 0, limit: numbe
  */
 export const getExplorePost = async (userId: number, skip: number = 0, limit: number = 10): Promise<PostResponse> => {
   const [posts, total] = await Promise.all([
-    prisma.posts.findMany({
+    prisma.post.findMany({
       include: {
         user: {
           select: {
@@ -209,7 +209,7 @@ export const getExplorePost = async (userId: number, skip: number = 0, limit: nu
       take: limit,
       skip
     }),
-    prisma.posts.count()
+    prisma.post.count()
   ]);
 
   const postsWithFlags = posts.map((post) => transformPost(post as unknown as RawPost, userId));
@@ -224,7 +224,7 @@ export const getExplorePost = async (userId: number, skip: number = 0, limit: nu
  * Creates a new post
  */
 export const createPost = async (userId: number, postData: PostRequest) => {
-  const post = await prisma.posts.create({
+  const post = await prisma.post.create({
     data: {
       user_id: userId,
       caption: postData.caption,
@@ -248,7 +248,7 @@ export const createPost = async (userId: number, postData: PostRequest) => {
     }
   }
 
-  const postWithMedia = await prisma.posts.findUnique({
+  const postWithMedia = await prisma.post.findUnique({
     where: { id: post.id },
     include: { comments: true, _count: true }
   });
@@ -263,7 +263,7 @@ export const createPost = async (userId: number, postData: PostRequest) => {
  * Updates an existing post
  */
 export const updatePost = async (userId: number, postId: number, postData: PostUpdateRequest) => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId },
     include: { media: true, _count: true }
   });
@@ -303,7 +303,7 @@ export const updatePost = async (userId: number, postId: number, postData: PostU
     await addImageToPost(post.id, newImages, true);
   }
 
-  const updatedPost = await prisma.posts.update({
+  const updatedPost = await prisma.post.update({
     where: { id: post.id },
     data: { caption: postData.caption ?? post.caption },
     include: { media: true, comments: true, _count: true }
@@ -319,7 +319,7 @@ export const updatePost = async (userId: number, postId: number, postData: PostU
  * Gets a single post by ID
  */
 export const getPostById = async (postId: number, userId: number): Promise<PostDetailResponse> => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId },
     include: {
       user: {
@@ -359,7 +359,7 @@ export const getPostById = async (postId: number, userId: number): Promise<PostD
  * Deletes a post
  */
 export const deletePost = async (userId: number, postId: number): Promise<void> => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId },
     include: { media: true }
   });
@@ -372,7 +372,7 @@ export const deletePost = async (userId: number, postId: number): Promise<void> 
     throw new HttpException(HttpStatusCode.Forbidden, "Access denied");
   }
 
-  await prisma.posts.delete({
+  await prisma.post.delete({
     where: { id: post.id }
   });
 };
@@ -381,7 +381,7 @@ export const deletePost = async (userId: number, postId: number): Promise<void> 
  * Bookmarks a post
  */
 export const bookmarkPost = async (userId: number, postId: number): Promise<void> => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId }
   });
 
@@ -389,7 +389,7 @@ export const bookmarkPost = async (userId: number, postId: number): Promise<void
     throw new HttpException(HttpStatusCode.NotFound, "Post not found");
   }
 
-  await prisma.post_bookmarks.create({
+  await prisma.bookmark.create({
     data: {
       user_id: userId,
       post_id: postId,
@@ -403,7 +403,7 @@ export const bookmarkPost = async (userId: number, postId: number): Promise<void
  * Removes a bookmark from a post
  */
 export const unbookmarkPost = async (userId: number, postId: number): Promise<void> => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId }
   });
 
@@ -411,7 +411,7 @@ export const unbookmarkPost = async (userId: number, postId: number): Promise<vo
     throw new HttpException(HttpStatusCode.NotFound, "Post not found");
   }
 
-  const bookmark = await prisma.post_bookmarks.findFirst({
+  const bookmark = await prisma.bookmark.findFirst({
     where: { user_id: userId, post_id: postId }
   });
 
@@ -419,7 +419,7 @@ export const unbookmarkPost = async (userId: number, postId: number): Promise<vo
     throw new HttpException(HttpStatusCode.UnprocessableEntity, "Post not bookmarked");
   }
 
-  await prisma.post_bookmarks.delete({
+  await prisma.bookmark.delete({
     where: { id: bookmark.id }
   });
 };
@@ -430,7 +430,7 @@ export const unbookmarkPost = async (userId: number, postId: number): Promise<vo
 export const addImageToPost = async (postId: number, media: string[], isNew: boolean = true) => {
   const prefixPath = `${process.env.SUPABASE_URL}${process.env.SUPABASE_PREFIX_PATH}${process.env.SUPABASE_BUCKET_NAME}`;
 
-  return prisma.post_media.createMany({
+  return prisma.postMedia.createMany({
     data: media.map((url) => ({
       post_id: postId,
       link_url: isNew ? prefixPath + url : url,
@@ -445,7 +445,7 @@ export const addImageToPost = async (postId: number, media: string[], isNew: boo
  */
 export const getBookmarkedPosts = async (userId: number, skip: number = 0, limit: number = 10): Promise<PostResponse> => {
   const [posts, total] = await Promise.all([
-    prisma.post_bookmarks.findMany({
+    prisma.bookmark.findMany({
       where: { user_id: userId },
       include: {
         post: {
@@ -478,7 +478,7 @@ export const getBookmarkedPosts = async (userId: number, skip: number = 0, limit
       take: limit,
       skip
     }),
-    prisma.post_bookmarks.count({ where: { user_id: userId } })
+    prisma.bookmark.count({ where: { user_id: userId } })
   ]);
 
   const postsWithFlags = posts.map(({ post }) =>
@@ -503,7 +503,7 @@ const isValidExtension = async (fileName: string): Promise<boolean> => {
  * Saves image URL to database
  */
 const saveImageToDB = async (postId: number, imageUrl: string) => {
-  return prisma.post_media.create({
+  return prisma.postMedia.create({
     data: {
       post_id: postId,
       link_url: imageUrl,

@@ -1,0 +1,17 @@
+model Comment {
+    id         Int      @id @default(autoincrement())
+    post_id    Int
+    user_id    Int
+    content    String
+    created_at DateTime
+    updated_at DateTime
+
+    // Relations
+    post Post @relation("PostComments", fields: [post_id], onDelete: Cascade, references: [id])
+    user User @relation("UserComments", fields: [user_id], onDelete: Cascade, references: [id])
+
+    // Indexes for performance
+    @@index([post_id])
+    @@index([user_id])
+    @@map("Comments")
+}

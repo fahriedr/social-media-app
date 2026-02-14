@@ -1,4 +1,4 @@
-import { HttpException, HttpStatusCode } from "../models/http-exception"
+import { HttpException, HttpStatusCode } from "../types/http-exception"
 import prisma from "../utils/prisma-client"
 
 /**
@@ -7,7 +7,7 @@ import prisma from "../utils/prisma-client"
  * @param postId - Post ID to like
  */
 export const likePost = async (userId: number, postId: number): Promise<void> => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId },
   })
 
@@ -15,7 +15,7 @@ export const likePost = async (userId: number, postId: number): Promise<void> =>
     throw new HttpException(HttpStatusCode.NotFound, "Post not found")
   }
 
-  const existingLike = await prisma.likes.findFirst({
+  const existingLike = await prisma.like.findFirst({
     where: {
       post_id: postId,
       user_id: userId
@@ -26,7 +26,7 @@ export const likePost = async (userId: number, postId: number): Promise<void> =>
     throw new HttpException(HttpStatusCode.UnprocessableEntity, "You already liked this post")
   }
 
-  await prisma.likes.create({
+  await prisma.like.create({
     data: {
       user_id: userId,
       post_id: postId,
@@ -42,7 +42,7 @@ export const likePost = async (userId: number, postId: number): Promise<void> =>
  * @param postId - Post ID to unlike
  */
 export const unlikePost = async (userId: number, postId: number): Promise<void> => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: { id: postId },
   })
 
@@ -50,7 +50,7 @@ export const unlikePost = async (userId: number, postId: number): Promise<void> 
     throw new HttpException(HttpStatusCode.NotFound, "Post not found")
   }
 
-  const existingLike = await prisma.likes.findFirst({
+  const existingLike = await prisma.like.findFirst({
     where: {
       post_id: postId,
       user_id: userId
@@ -61,7 +61,7 @@ export const unlikePost = async (userId: number, postId: number): Promise<void> 
     throw new HttpException(HttpStatusCode.UnprocessableEntity, "You have not liked this post")
   }
 
-  await prisma.likes.delete({
+  await prisma.like.delete({
     where: { id: existingLike.id }
   })
 }
@@ -72,7 +72,7 @@ export const unlikePost = async (userId: number, postId: number): Promise<void> 
  * @returns List of users who liked the post
  */
 export const getLikes = async (postId: number) => {
-  return prisma.likes.findMany({
+  return prisma.like.findMany({
     where: { post_id: postId },
     include: {
       user: {

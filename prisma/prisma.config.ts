@@ -1,8 +1,7 @@
 export default {
-    datasources: {
-        db: {
-            url: process.env.DATABASE_URL!,
-            directUrl: process.env.DIRECT_URL!,
-        },
+    schema: './schema.prisma',
+    migrations: './migrations',
+    datasource: {
+        url: process.env.DATABASE_URL!,
     },
 };

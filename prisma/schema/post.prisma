@@ -1,0 +1,22 @@
+model Post {
+    id         Int      @id @default(autoincrement())
+    user_id    Int
+    unique_id  String?  @unique
+    caption    String
+    created_at DateTime
+    updated_at DateTime
+
+    // Relations
+    user      User        @relation("UserPosts", fields: [user_id], onDelete: Cascade, references: [id])
+    media     PostMedia[] @relation("PostMedia")
+    likes     Like[]      @relation("PostLikes")
+    comments  Comment[]   @relation("PostComments")
+    bookmarks Bookmark[]  @relation("PostBookmarked")
+
+    // Indexes for performance
+    @@index([user_id])
+    @@index([unique_id])
+    @@index([created_at])
+    @@index([caption])
+    @@map("Posts")
+}

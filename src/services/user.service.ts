@@ -1,15 +1,18 @@
-import { HttpException, HttpStatusCode } from "../models/http-exception";
-import { User } from "../models/user.model";
+import { RegisterInput } from "@/types/register-input.model";
+import { HttpException, HttpStatusCode } from "../types/http-exception";
+import { User } from "../types/user.model";
 import { UpdateUserInput } from "../schemas/user.schema";
 import prisma from "../utils/prisma-client";
+import { RegisteredUser } from "@/types/registered-user.model";
+import bcrypt from "bcrypt";
 
 /**
  * Gets user profile by ID
  * @param id - User ID
  * @returns User profile without sensitive data
  */
-export const getProfile = async (id: number): Promise<User> => {
-  const user = await prisma.users.findFirst({
+export const profile = async (id: number): Promise<User> => {
+  const user = await prisma.user.findFirst({
     where: { id },
     select: {
       id: true,
@@ -46,11 +49,11 @@ export const getProfile = async (id: number): Promise<User> => {
  * @param data - Profile data to update
  * @returns Updated user profile
  */
-export const updateProfile = async (
+export const updateUser = async (
   userId: number,
   data: UpdateUserInput,
 ): Promise<User> => {
-  const user = await prisma.users.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
   });
 
@@ -58,7 +61,7 @@ export const updateProfile = async (
     throw new HttpException(HttpStatusCode.NotFound, "User not found");
   }
 
-  const updatedUser = await prisma.users.update({
+  const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
       name: data.name ?? user.name,
@@ -91,7 +94,7 @@ export const updateProfile = async (
  * @returns List of matching users
  */
 export const searchUser = async (keyword: string) => {
-  const user = await prisma.users.findMany({
+  const user = await prisma.user.findMany({
     where: {
       OR: [
         { name: { contains: keyword } },
@@ -122,7 +125,7 @@ export const followUser = async (
     throw new HttpException(HttpStatusCode.UnprocessableEntity, "You cannot follow yourself");
   }
 
-  const followedUser = await prisma.users.findFirst({
+  const followedUser = await prisma.user.findFirst({
     where: { id: followedUserId },
     select: { id: true, username: true },
   });
@@ -131,7 +134,7 @@ export const followUser = async (
     throw new HttpException(HttpStatusCode.NotFound, "User not found");
   }
 
-  const existingFollow = await prisma.follows.findFirst({
+  const existingFollow = await prisma.follow.findFirst({
     where: {
       following_user_id: userId,
       followed_user_id: followedUser.id,
@@ -142,7 +145,7 @@ export const followUser = async (
     throw new HttpException(HttpStatusCode.UnprocessableEntity, "You already follow this user");
   }
 
-  await prisma.follows.create({
+  await prisma.follow.create({
     data: {
       following_user_id: userId,
       followed_user_id: followedUser.id,
@@ -158,7 +161,7 @@ export const followUser = async (
  * @param followedUserId - User ID to unfollow
  */
 export const unfollowUser = async (userId: number, followedUserId: number): Promise<void> => {
-  const followedUser = await prisma.users.findFirst({
+  const followedUser = await prisma.user.findFirst({
     where: { id: followedUserId },
     select: { id: true },
   });
@@ -167,7 +170,7 @@ export const unfollowUser = async (userId: number, followedUserId: number): Prom
     throw new HttpException(HttpStatusCode.NotFound, "User not found");
   }
 
-  const existingFollow = await prisma.follows.findFirst({
+  const existingFollow = await prisma.follow.findFirst({
     where: {
       following_user_id: userId,
       followed_user_id: followedUser.id,
@@ -178,7 +181,7 @@ export const unfollowUser = async (userId: number, followedUserId: number): Prom
     throw new HttpException(HttpStatusCode.UnprocessableEntity, "You are not following this user");
   }
 
-  await prisma.follows.delete({
+  await prisma.follow.delete({
     where: { id: existingFollow.id },
   });
 };
@@ -189,7 +192,7 @@ export const unfollowUser = async (userId: number, followedUserId: number): Prom
  * @returns List of followers
  */
 export const getFollowers = async (userId: number) => {
-  const followers = await prisma.follows.findMany({
+  const followers = await prisma.follow.findMany({
     where: { followed_user_id: userId },
     include: {
       following_user: {
@@ -211,7 +214,7 @@ export const getFollowers = async (userId: number) => {
  * @returns List of followed users
  */
 export const getFollowed = async (userId: number) => {
-  const following = await prisma.follows.findMany({
+  const following = await prisma.follow.findMany({
     where: { following_user_id: userId },
     include: {
       followed_user: {
@@ -234,7 +237,7 @@ export const getFollowed = async (userId: number) => {
  * @returns List of suggested users
  */
 export const getUserSuggestions = async (userId: number, limit: number) => {
-  const users = await prisma.users.findMany({
+  const users = await prisma.user.findMany({
     take: limit,
     select: {
       id: true,
@@ -266,7 +269,7 @@ export const getUserSuggestions = async (userId: number, limit: number) => {
  * @returns User details with follow status
  */
 export const getUserById = async (userId: number, authUserId: number) => {
-  const user = await prisma.users.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -297,3 +300,67 @@ export const getUserById = async (userId: number, authUserId: number) => {
     isFollowed: followers.length > 0,
   };
 };
+
+
+/**
+ * Creates a new user in the database
+ * @param input - User registration data
+ * @returns Created user object (without password)
+ */
+export const createUser = async (input: any): Promise<RegisteredUser> => {
+  const { email, username, name, password, avatar, bio } = input
+
+  await checkUniqueUser(email, username)
+  const hashedPassword = await bcrypt.hash(password, 10)
+
+  const user = await prisma.user.create({
+    data: {
+      email,
+      username,
+      name,
+      password: hashedPassword,
+      avatar: avatar ?? undefined,
+      bio: bio ?? null,
+      last_login: new Date(),
+      created_at: new Date(),
+      updated_at: new Date()
+    },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      bio: true,
+      avatar: true,
+      last_login: true
+    }
+  })
+
+  return user
+}
+
+/**
+ * Validates that email and username are unique before user registration
+ * @param email - User's email address
+ * @param username - Desired username
+ * @throws HttpException if email or username already exists
+ */
+export const checkUniqueUser = async (email: string, username: string): Promise<void> => {
+  const [existingUserByEmail, existingUserByUsername] = await Promise.all([
+    prisma.user.findUnique({
+      where: { email },
+      select: { id: true }
+    }),
+    prisma.user.findUnique({
+      where: { username },
+      select: { id: true }
+    })
+  ])
+
+  if (existingUserByEmail) {
+    throw new HttpException(HttpStatusCode.UnprocessableEntity, "Email already exists")
+  }
+
+  if (existingUserByUsername) {
+    throw new HttpException(HttpStatusCode.UnprocessableEntity, "Username already exists")
+  }
+}

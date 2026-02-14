@@ -6,7 +6,9 @@
 require("dotenv").config({ path: ".env.test" });
 
 // Now load ts-node for TypeScript support
-require("ts-node/register");
+require("ts-node").register({
+  project: "tsconfig.test.json",
+});
 
 const Mocha = require("mocha");
 const path = require("path");

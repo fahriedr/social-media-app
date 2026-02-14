@@ -1,0 +1,26 @@
+model User {
+    id         Int      @id @default(autoincrement())
+    name       String
+    email      String   @unique
+    username   String   @unique
+    password   String
+    bio        String?
+    avatar     String?  @default("https://www.shutterstock.com/image-vector/avatar-photo-default-user-icon-600nw-2345549599.jpg")
+    last_login DateTime
+    created_at DateTime
+    updated_at DateTime
+
+    //Relations
+    posts     Post[]     @relation("UserPosts")
+    comments  Comment[]  @relation("UserComments")
+    likes     Like[]     @relation("UserLikes")
+    following Follow[]   @relation("Following")
+    followers Follow[]   @relation("Followers")
+    bookmarks Bookmark[] @relation("UserBookmarkedPosts")
+
+    //Indexes for performance
+    @@index([email])
+    @@index([username])
+    @@index([created_at])
+    @@map("Users")
+}

@@ -1,0 +1,17 @@
+model Like {
+    id         Int      @id @default(autoincrement())
+    post_id    Int
+    user_id    Int
+    created_at DateTime
+    updated_at DateTime
+
+    // Relations
+    user User @relation("UserLikes", fields: [user_id], onDelete: Cascade, references: [id])
+    post Post @relation("PostLikes", fields: [post_id], onDelete: Cascade, references: [id])
+
+    @@unique([user_id, post_id])
+    // Indexes for performance
+    @@index([user_id])
+    @@index([post_id])
+    @@map("Likes")
+}

@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { HttpStatusCode } from "../models/http-exception";
+import { HttpStatusCode } from "../types/http-exception";
 
 /**
  * Validates that the ID parameter is a valid number

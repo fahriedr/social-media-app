@@ -1,0 +1,17 @@
+model Bookmark {
+    id         Int      @id @default(autoincrement())
+    post_id    Int
+    user_id    Int
+    created_at DateTime
+    updated_at DateTime
+
+    // Relations
+    user User @relation("UserBookmarkedPosts", fields: [user_id], onDelete: Cascade, references: [id])
+    post Post @relation("PostBookmarked", fields: [post_id], onDelete: Cascade, references: [id])
+
+    @@unique([user_id, post_id])
+    // Indexes for performance
+    @@index([user_id])
+    @@index([post_id])
+    @@map("Bookmarks")
+}

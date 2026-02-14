@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { HttpException, HttpStatusCode } from "../models/http-exception";
+import { HttpException, HttpStatusCode } from "../types/http-exception";
 import logger from "../utils/logger";
 
 /**

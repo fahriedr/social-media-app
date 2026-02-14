@@ -1,6 +1,6 @@
-import { HttpException } from "../models/http-exception";
+import { HttpException } from "../types/http-exception";
 import { createClient } from "@supabase/supabase-js";
-import { SupabaseResponse } from "../models/post";
+import { SupabaseResponse } from "../types/post";
 import prisma from "./prisma-client";
 
 const ALLOWED_EXTS = ['jpg', 'jpeg', 'png', 'webp', '']
@@ -24,7 +24,7 @@ export const createSignedUrl = async (userId: number, postUniqueId: string, file
     const { data, error } = await supabase.storage
         .from(process.env.SUPABASE_BUCKET_NAME!)
         .createSignedUploadUrl(filePath)
-    
+
     if (error) throw error
     return { signedUrl: data.signedUrl, path: filePath }
 
@@ -56,7 +56,7 @@ export const deleteImage = async (postMediaId: number) => {
 }
 
 export const deletePostImages = async (postId: number) => {
-    
+
     // Get Old images
     const old_images = await prisma.post_media.findMany({
         where: {

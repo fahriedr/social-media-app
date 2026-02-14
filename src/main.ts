@@ -1,14 +1,22 @@
 import express, { Request, Response } from "express";
 import "dotenv/config";
-import routes from "./routes/routes";
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+import routes from "@routes/routes";
 import bodyParser from "body-parser";
 import cors from "cors";
-import { errorHandler } from "./middleware/error-handling.middleware";
+import { errorHandler } from "@middleware/error-handling.middleware";
 import { errorLogger } from "./middleware/error-logger.middleware";
 import cookieParser from "cookie-parser";
 
 import "./listeners/user.listener";
-import prisma from "./utils/prisma-client";
+
+import prisma, { connectDatabase, disconnectDatabase } from "./config/database";
+
+// Get __dirname equivalent in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -16,11 +24,7 @@ const port = process.env.PORT || 3000;
 const FRONTEND_URL = process.env.FRONTEND_ORIGIN;
 
 // Warm up database connection on startup
-prisma.$connect().then(() => {
-  console.log("Database connection established");
-}).catch((err) => {
-  console.error("Failed to connect to database:", err);
-});
+// connectDatabase();
 
 // Security: CORS configuration
 app.use(
@@ -57,12 +61,7 @@ const server = app.listen(port, () => {
 
 // Graceful shutdown
 const shutdown = async () => {
-  console.log("Shutting down gracefully...");
-  await prisma.$disconnect();
-  server.close(() => {
-    console.log("Server closed");
-    process.exit(0);
-  });
+  disconnectDatabase();
 };
 
 process.on("SIGTERM", shutdown);
