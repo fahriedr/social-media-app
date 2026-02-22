@@ -1,7 +1,7 @@
 import { HttpException } from "../types/http-exception";
 import { createClient } from "@supabase/supabase-js";
 import { SupabaseResponse } from "../types/post";
-import prisma from "./prisma-client";
+import prisma from "../config/database";
 
 const ALLOWED_EXTS = ['jpg', 'jpeg', 'png', 'webp', '']
 
@@ -32,7 +32,7 @@ export const createSignedUrl = async (userId: number, postUniqueId: string, file
 
 export const deleteImage = async (postMediaId: number) => {
 
-    const image = await prisma.post_media.findUnique({
+    const image = await prisma.postMedia.findUnique({
         where: {
             id: postMediaId
         }
@@ -41,7 +41,7 @@ export const deleteImage = async (postMediaId: number) => {
     if (image) {
         await supabase.storage.from(process.env.SUPABASE_BUCKET_NAME!).remove([image.link_url])
 
-        await prisma.post_media.delete({
+        await prisma.postMedia.delete({
             where: {
                 id: postMediaId
             }
@@ -58,7 +58,7 @@ export const deleteImage = async (postMediaId: number) => {
 export const deletePostImages = async (postId: number) => {
 
     // Get Old images
-    const old_images = await prisma.post_media.findMany({
+    const old_images = await prisma.postMedia.findMany({
         where: {
             post_id: postId
         }
@@ -68,7 +68,7 @@ export const deletePostImages = async (postId: number) => {
     await supabase.storage.from(process.env.SUPABASE_BUCKET_NAME!).remove(old_images.map(img => img.link_url))
 
     // Delete image from DB
-    await prisma.post_media.deleteMany({ where: { post_id: postId } })
+    await prisma.postMedia.deleteMany({ where: { post_id: postId } })
 
     return true
 }

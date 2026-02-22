@@ -1,6 +1,6 @@
 import { HttpException, HttpStatusCode } from "../types/http-exception"
 import { CommentRequest } from "../schemas/comment.schema"
-import prisma from "../utils/prisma-client"
+import prisma from "../config/database"
 
 /**
  * Gets all comments for a post

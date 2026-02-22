@@ -12,6 +12,7 @@ export enum HttpStatusCode {
   NotFound = 404,
   MethodNotAllowed = 405,
   UnprocessableEntity = 422,
+  TooManyRequests = 429,
   InternalServerError = 500,
   ServiceUnavailable = 503,
 }

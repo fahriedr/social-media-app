@@ -1,5 +1,5 @@
 import { HttpException, HttpStatusCode } from "../types/http-exception"
-import prisma from "../utils/prisma-client"
+import prisma from "../config/database"
 
 /**
  * Likes a post

@@ -7,5 +7,5 @@
         "src/**/*.spec.ts",
         "src/**/*.test.ts"
     ],
-    "exec": "npx tsx watch src/main.ts"
+    "exec": "npx tsx src/main.ts"
 }

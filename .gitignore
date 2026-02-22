@@ -6,3 +6,5 @@ logs
 /src/generated/prisma
 
 /prisma/dev.db
+/dist/*
+*.log

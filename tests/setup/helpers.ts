@@ -3,7 +3,7 @@
  * Sets up and tears down test environment for all test suites
  */
 
-import prisma from "../../src/utils/prisma-client";
+import prisma from "../../src/config/database";
 import { signAccessToken, signRefreshToken } from "../../src/utils/token.utils";
 
 /**
@@ -41,8 +41,7 @@ export const createTestUser = async (): Promise<void> => {
       data: {
         email: `testuser_${Date.now()}@example.com`,
         username: `testuser_${Date.now()}`,
-        password: "hashedpassword123", // In real tests, use bcrypt
-        full_name: "Test User",
+        password: "hashedpassword123" // In real tests, use bcrypt
       },
     });
   } catch (error) {

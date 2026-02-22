@@ -4,6 +4,7 @@ import postRouter from "@routes/post";
 import likeRouter from "@routes/like";
 import commentRouter from "@routes/comment";
 import authRouter from "@routes/auth";
+import awsRouter from "@/routes/aws";
 
 /**
  * Main API router
@@ -22,5 +23,6 @@ router.use("/user", userRouter);
 router.use("/post", postRouter);
 router.use("/like", likeRouter);
 router.use("/comment", commentRouter);
+router.use("/aws", awsRouter);
 
 export default router;

@@ -2,7 +2,7 @@ import { RegisterInput } from "@/types/register-input.model";
 import { HttpException, HttpStatusCode } from "../types/http-exception";
 import { User } from "../types/user.model";
 import { UpdateUserInput } from "../schemas/user.schema";
-import prisma from "../utils/prisma-client";
+import prisma from "../config/database";
 import { RegisteredUser } from "@/types/registered-user.model";
 import bcrypt from "bcrypt";
 

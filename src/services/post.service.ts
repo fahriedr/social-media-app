@@ -1,6 +1,6 @@
 import { HttpException, HttpStatusCode } from "../types/http-exception";
 import { PostRequest, PostUpdateRequest } from "../schemas/post.schema";
-import prisma from "../utils/prisma-client";
+import prisma from "../config/database";
 import { PostDetailResponse, PostResponse, Posts } from "../types/post";
 import { createSignedUrl, deleteImage } from "../utils/supabase";
 
@@ -234,17 +234,9 @@ export const createPost = async (userId: number, postData: PostRequest) => {
     }
   });
 
-  let supabaseResponse: { path: string }[] = [];
-
-  if (postData.media?.length) {
+  if (postData.media.length > 0) {
     for (const file of postData.media) {
-      const isValid = await isValidExtension(file);
-      if (isValid) {
-        const res = await createSignedUrl(userId, post.unique_id!, file);
-        supabaseResponse.push({ path: res.path });
-      } else {
-        await saveImageToDB(post.id, file);
-      }
+      await saveImageToDB(post.id, file);
     }
   }
 
@@ -254,8 +246,7 @@ export const createPost = async (userId: number, postData: PostRequest) => {
   });
 
   return {
-    ...postWithMedia,
-    signedUrl: supabaseResponse
+    ...postWithMedia
   };
 };
 

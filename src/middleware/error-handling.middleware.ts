@@ -34,8 +34,9 @@ export const errorHandler = (
 
   // Handle unknown errors
   logger.error("Unexpected error:", err);
+  console.log('here')
   res.status(HttpStatusCode.InternalServerError).json({
     success: false,
-    message: "Internal server error",
+    message: "Internal server error hehehe",
   });
 };
